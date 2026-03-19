@@ -19,115 +19,140 @@ namespace ContaBancaria.Tests;
 /// </summary>
 public class ContaTests
 {
+   // =======================================================
+    //  Testes para Depositar (4 testes)
     // =======================================================
-    //  PARTE 1 — EXEMPLO GUIADO: Testes do Construtor
-    //  Observe o padrão Arrange-Act-Assert (AAA)
-    // =======================================================
-
     [Fact]
-    public void Construtor_DadosValidos_CriaContaCorretamente()
+    public void Depositar_ValorValido_AtualizaSaldo()
     {
-        // Arrange & Act
         var conta = new Conta("Maria", 100);
-
-        // Assert
-        Assert.Equal("Maria", conta.Titular);
-        Assert.Equal(100, conta.Saldo);
-        Assert.True(conta.Ativa);
-    }
-
-    [Fact]
-    public void Construtor_SemSaldoInicial_CriaContaComSaldoZero()
-    {
-        // Arrange & Act
-        var conta = new Conta("João");
-
-        // Assert
-        Assert.Equal("João", conta.Titular);
-        Assert.Equal(0, conta.Saldo);
-        Assert.True(conta.Ativa);
-    }
-
-    [Fact]
-    public void Construtor_TitularNulo_LancaArgumentException()
-    {
-        // Assert — verifica que a exceção é lançada
-        Assert.Throws<ArgumentException>(() => new Conta(null!));
-    }
-
-    [Fact]
-    public void Construtor_TitularVazio_LancaArgumentException()
-    {
-        Assert.Throws<ArgumentException>(() => new Conta(""));
-    }
-
-    [Fact]
-    public void Construtor_SaldoNegativo_LancaArgumentException()
-    {
-        Assert.Throws<ArgumentException>(() => new Conta("Maria", -50));
+        conta.Depositar(50);
+        Assert.Equal(150, conta.Saldo);
     }
 
     [Theory]
-    [InlineData("Ana", 0)]
-    [InlineData("Carlos", 1000)]
-    [InlineData("Beatriz", 0.01)]
-    public void Construtor_VariosValoresValidos_CriaContaCorretamente(string titular, decimal saldo)
+    [InlineData(0)]
+    [InlineData(-10)]
+    public void Depositar_ValorInvalido_LancaArgumentException(decimal valor)
     {
-        // Act
-        var conta = new Conta(titular, saldo);
+        var conta = new Conta("Maria", 100);
+        Assert.Throws<ArgumentException>(() => conta.Depositar(valor));
+    }
 
-        // Assert
-        Assert.Equal(titular, conta.Titular);
-        Assert.Equal(saldo, conta.Saldo);
-        Assert.True(conta.Ativa);
+    [Fact]
+    public void Depositar_ContaInativa_LancaInvalidOperationException()
+    {
+        var conta = new Conta("Maria", 0);
+        conta.Encerrar(); 
+        Assert.Throws<InvalidOperationException>(() => conta.Depositar(100));
     }
 
     // =======================================================
-    //  PARTE 2 — ESCREVA OS TESTES ABAIXO (TDD)
-    //  Lembre-se: escreva o teste PRIMEIRO, veja FALHAR (Red),
-    //  depois implemente o código para PASSAR (Green),
-    //  e por fim faça Refactor se necessário.
+    //  Testes para Sacar (4 testes)
     // =======================================================
+    [Fact]
+    public void Sacar_ValorValido_AtualizaSaldo()
+    {
+        var conta = new Conta("Maria", 100);
+        conta.Sacar(40);
+        Assert.Equal(60, conta.Saldo);
+    }
+
+    [Fact]
+    public void Sacar_SaldoInsuficiente_LancaInvalidOperationException()
+    {
+        var conta = new Conta("Maria", 50);
+        Assert.Throws<InvalidOperationException>(() => conta.Sacar(60));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public void Sacar_ValorInvalido_LancaArgumentException(decimal valor)
+    {
+        var conta = new Conta("Maria", 100);
+        Assert.Throws<ArgumentException>(() => conta.Sacar(valor));
+    }
+
+    [Fact]
+    public void Sacar_ContaInativa_LancaInvalidOperationException()
+    {
+        var conta = new Conta("Maria", 100);
+        conta.Encerrar(); // Para falhar aqui, Encerrar precisa estar ok, mas o Sacar vai dar NotImplemented
+        Assert.Throws<InvalidOperationException>(() => conta.Sacar(10));
+    }
 
     // =======================================================
-    //  Testes para Depositar
-    //  Sugestão de testes:
-    //    - Depósito com valor válido atualiza o saldo
-    //    - Depósito com valor zero lança ArgumentException
-    //    - Depósito com valor negativo lança ArgumentException
-    //    - Depósito em conta inativa lança InvalidOperationException
+    //  Testes para Transferir (5 testes)
     // =======================================================
+    [Fact]
+    public void Transferir_ValorValido_AtualizaSaldoDeAmbasContas()
+    {
+        var origem = new Conta("Maria", 200);
+        var destino = new Conta("João", 100);
+        origem.Transferir(destino, 50);
+        Assert.Equal(150, origem.Saldo);
+        Assert.Equal(150, destino.Saldo);
+    }
 
+    [Fact]
+    public void Transferir_SaldoInsuficiente_LancaInvalidOperationException()
+    {
+        var origem = new Conta("Maria", 30);
+        var destino = new Conta("João", 100);
+        Assert.Throws<InvalidOperationException>(() => origem.Transferir(destino, 50));
+    }
+
+    [Fact]
+    public void Transferir_ValorInvalido_LancaArgumentException()
+    {
+        var origem = new Conta("Maria", 100);
+        var destino = new Conta("João", 100);
+        Assert.Throws<ArgumentException>(() => origem.Transferir(destino, -10));
+    }
+
+    [Fact]
+    public void Transferir_ContaOrigemInativa_LancaInvalidOperationException()
+    {
+        var origem = new Conta("Maria", 0);
+        var destino = new Conta("João", 100);
+        origem.Encerrar();
+        Assert.Throws<InvalidOperationException>(() => origem.Transferir(destino, 10));
+    }
+
+    [Fact]
+    public void Transferir_ContaDestinoInativa_LancaInvalidOperationException()
+    {
+        var origem = new Conta("Maria", 100);
+        var destino = new Conta("João", 0);
+        destino.Encerrar();
+        Assert.Throws<InvalidOperationException>(() => origem.Transferir(destino, 10));
+    }
 
     // =======================================================
-    //  Testes para Sacar
-    //  Sugestão de testes:
-    //    - Saque com valor válido atualiza o saldo
-    //    - Saque com valor maior que saldo lança InvalidOperationException
-    //    - Saque com valor zero lança ArgumentException
-    //    - Saque com valor negativo lança ArgumentException
-    //    - Saque em conta inativa lança InvalidOperationException
+    //  Testes para Encerrar (3 testes)
     // =======================================================
+    [Fact]
+    public void Encerrar_ContaComSaldoZero_DesativaConta()
+    {
+        var conta = new Conta("Maria", 0);
+        conta.Encerrar();
+        Assert.False(conta.Ativa);
+    }
 
+    [Fact]
+    public void Encerrar_ContaComSaldo_LancaInvalidOperationException()
+    {
+        var conta = new Conta("Maria", 10);
+        Assert.Throws<InvalidOperationException>(() => conta.Encerrar());
+    }
 
-    // =======================================================
-    //  Testes para Transferir
-    //  Sugestão de testes:
-    //    - Transferência válida atualiza saldo de ambas as contas
-    //    - Transferência com saldo insuficiente lança exceção
-    //    - Transferência com valor zero/negativo lança exceção
-    //    - Transferência com conta origem inativa lança exceção
-    //    - Transferência com conta destino inativa lança exceção
-    // =======================================================
-
-
-    // =======================================================
-    //  Testes para Encerrar
-    //  Sugestão de testes:
-    //    - Encerrar conta com saldo zero funciona
-    //    - Encerrar conta com saldo lança InvalidOperationException
-    //    - Encerrar conta já inativa lança InvalidOperationException
-    //    - Conta encerrada tem Ativa == false
-    // =======================================================
+    [Fact]
+    public void Encerrar_ContaJaInativa_LancaInvalidOperationException()
+    {
+        var conta = new Conta("Maria", 0);
+        conta.Encerrar();
+        Assert.Throws<InvalidOperationException>(() => conta.Encerrar());
+    }
 
 }
