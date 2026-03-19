@@ -18,36 +18,48 @@ public class Conta
 
     public void Depositar(decimal valor)
     {
-        if (!Ativa) throw new InvalidOperationException();
-        if (valor <= 0) throw new ArgumentException();
+        ValidarContaAtiva();
+        ValidarValorPositivo(valor);
 
         Saldo += valor;
     }
 
     public void Sacar(decimal valor)
     {
-        if (!Ativa) throw new InvalidOperationException();
-        if (valor <= 0) throw new ArgumentException();
-        if (valor > Saldo) throw new InvalidOperationException();
+        ValidarContaAtiva();
+        ValidarValorPositivo(valor);
+        if (valor > Saldo) throw new InvalidOperationException("Saldo insuficiente.");
 
         Saldo -= valor;
     }
 
     public void Transferir(Conta destino, decimal valor)
     {
-        if (!Ativa || !destino.Ativa) throw new InvalidOperationException();
-        if (valor <= 0) throw new ArgumentException();
-        if (valor > Saldo) throw new InvalidOperationException();
-
+        // A regra diz: ambas devem estar ativas
+        this.ValidarContaAtiva();
+        destino.ValidarContaAtiva();
+        
+        // O Sacar já valida valor positivo e saldo
         this.Sacar(valor);
         destino.Depositar(valor);
     }
 
     public void Encerrar()
     {
-        if (!Ativa) throw new InvalidOperationException();
-        if (Saldo > 0) throw new InvalidOperationException();
+        ValidarContaAtiva();
+        if (Saldo > 0) throw new InvalidOperationException("Conta com saldo.");
 
         Ativa = false;
+    }
+
+    // Métodos privados para evitar repetição de código (DRY - Don't Repeat Yourself)
+    private void ValidarContaAtiva()
+    {
+        if (!Ativa) throw new InvalidOperationException("Operação não permitida: conta inativa.");
+    }
+
+    private void ValidarValorPositivo(decimal valor)
+    {
+        if (valor <= 0) throw new ArgumentException("O valor deve ser maior que zero.");
     }
 }

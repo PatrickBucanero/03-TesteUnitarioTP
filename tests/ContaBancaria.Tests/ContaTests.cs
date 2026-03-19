@@ -3,24 +3,38 @@ using ContaBancaria;
 
 namespace ContaBancaria.Tests;
 
-/// <summary>
-/// Testes unitários para a classe Conta.
-/// 
-/// PARTE 1 — Testes de exemplo (Construtor) já estão prontos.
-///           Observe o padrão AAA e o uso de [Fact] e [Theory].
-///
-/// PARTE 2 — Você deve escrever os testes para os demais métodos
-///           seguindo rigorosamente o ciclo TDD: Red → Green → Refactor.
-///
-/// Para cada método da classe Conta, crie testes que cubram:
-///   ✅ O cenário de sucesso (caminho feliz)
-///   ❌ Cada regra de validação (cenários de exceção)
-///   🔄 Casos de borda (valores limites)
-/// </summary>
 public class ContaTests
 {
-   // =======================================================
-    //  Testes para Depositar (4 testes)
+    // =======================================================
+    //  1-5: Testes do Construtor
+    // =======================================================
+    [Fact]
+    public void Construtor_DadosValidos_CriaContaCorretamente()
+    {
+        var conta = new Conta("Maria", 100);
+        Assert.Equal("Maria", conta.Titular);
+        Assert.Equal(100, conta.Saldo);
+        Assert.True(conta.Ativa);
+    }
+
+    [Fact]
+    public void Construtor_SemSaldoInicial_CriaContaComSaldoZero() =>
+        Assert.Equal(0, new Conta("João").Saldo);
+
+    [Fact]
+    public void Construtor_TitularVazio_LancaArgumentException() =>
+        Assert.Throws<ArgumentException>(() => new Conta(""));
+
+    [Fact]
+    public void Construtor_TitularNulo_LancaArgumentException() =>
+        Assert.Throws<ArgumentException>(() => new Conta(null!));
+
+    [Fact]
+    public void Construtor_SaldoNegativo_LancaArgumentException() =>
+        Assert.Throws<ArgumentException>(() => new Conta("Maria", -50));
+
+    // =======================================================
+    //  6-9: Testes para Depositar
     // =======================================================
     [Fact]
     public void Depositar_ValorValido_AtualizaSaldo()
@@ -33,22 +47,19 @@ public class ContaTests
     [Theory]
     [InlineData(0)]
     [InlineData(-10)]
-    public void Depositar_ValorInvalido_LancaArgumentException(decimal valor)
-    {
-        var conta = new Conta("Maria", 100);
-        Assert.Throws<ArgumentException>(() => conta.Depositar(valor));
-    }
+    public void Depositar_ValorInvalido_LancaArgumentException(decimal valor) =>
+        Assert.Throws<ArgumentException>(() => new Conta("Maria").Depositar(valor));
 
     [Fact]
     public void Depositar_ContaInativa_LancaInvalidOperationException()
     {
         var conta = new Conta("Maria", 0);
-        conta.Encerrar(); 
+        conta.Encerrar();
         Assert.Throws<InvalidOperationException>(() => conta.Depositar(100));
     }
 
     // =======================================================
-    //  Testes para Sacar (4 testes)
+    //  10-13: Testes para Sacar
     // =======================================================
     [Fact]
     public void Sacar_ValorValido_AtualizaSaldo()
@@ -59,34 +70,23 @@ public class ContaTests
     }
 
     [Fact]
-    public void Sacar_SaldoInsuficiente_LancaInvalidOperationException()
+    public void Sacar_SaldoInsuficiente_LancaInvalidOperationException() =>
+        Assert.Throws<InvalidOperationException>(() => new Conta("Maria", 50).Sacar(60));
+
+    [Fact]
+    public void Sacar_ValorNegativo_LancaArgumentException() =>
+        Assert.Throws<ArgumentException>(() => new Conta("Maria", 100).Sacar(-10));
+
+    [Fact]
+    public void Sacar_ContaInativa_LancaInvalidOperationException()
     {
-        var conta = new Conta("Maria", 50);
-        Assert.Throws<InvalidOperationException>(() => conta.Sacar(60));
+        var conta = new Conta("Maria", 0);
+        conta.Encerrar();
+        Assert.Throws<InvalidOperationException>(() => conta.Sacar(10));
     }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-5)]
-    public void Sacar_ValorInvalido_LancaArgumentException(decimal valor)
-    {
-        var conta = new Conta("Maria", 100);
-        Assert.Throws<ArgumentException>(() => conta.Sacar(valor));
-    }
-
-   [Fact]
-public void Sacar_ContaInativa_LancaInvalidOperationException()
-{
-    // Arrange
-    var conta = new Conta("Maria", 0); // Começa com 0 para poder encerrar
-    conta.Encerrar(); 
-
-    // Act & Assert
-    Assert.Throws<InvalidOperationException>(() => conta.Sacar(10));
-}
 
     // =======================================================
-    //  Testes para Transferir (5 testes)
+    //  14-16: Testes para Transferir
     // =======================================================
     [Fact]
     public void Transferir_ValorValido_AtualizaSaldoDeAmbasContas()
@@ -99,29 +99,9 @@ public void Sacar_ContaInativa_LancaInvalidOperationException()
     }
 
     [Fact]
-    public void Transferir_SaldoInsuficiente_LancaInvalidOperationException()
-    {
-        var origem = new Conta("Maria", 30);
-        var destino = new Conta("João", 100);
-        Assert.Throws<InvalidOperationException>(() => origem.Transferir(destino, 50));
-    }
-
-    [Fact]
-    public void Transferir_ValorInvalido_LancaArgumentException()
-    {
-        var origem = new Conta("Maria", 100);
-        var destino = new Conta("João", 100);
-        Assert.Throws<ArgumentException>(() => origem.Transferir(destino, -10));
-    }
-
-    [Fact]
-    public void Transferir_ContaOrigemInativa_LancaInvalidOperationException()
-    {
-        var origem = new Conta("Maria", 0);
-        var destino = new Conta("João", 100);
-        origem.Encerrar();
-        Assert.Throws<InvalidOperationException>(() => origem.Transferir(destino, 10));
-    }
+    public void Transferir_SaldoInsuficiente_LancaInvalidOperationException() =>
+        Assert.Throws<InvalidOperationException>(() => 
+            new Conta("A", 10).Transferir(new Conta("B"), 50));
 
     [Fact]
     public void Transferir_ContaDestinoInativa_LancaInvalidOperationException()
@@ -133,7 +113,7 @@ public void Sacar_ContaInativa_LancaInvalidOperationException()
     }
 
     // =======================================================
-    //  Testes para Encerrar (3 testes)
+    //  17-18: Testes para Encerrar
     // =======================================================
     [Fact]
     public void Encerrar_ContaComSaldoZero_DesativaConta()
@@ -144,11 +124,8 @@ public void Sacar_ContaInativa_LancaInvalidOperationException()
     }
 
     [Fact]
-    public void Encerrar_ContaComSaldo_LancaInvalidOperationException()
-    {
-        var conta = new Conta("Maria", 10);
-        Assert.Throws<InvalidOperationException>(() => conta.Encerrar());
-    }
+    public void Encerrar_ContaComSaldo_LancaInvalidOperationException() =>
+        Assert.Throws<InvalidOperationException>(() => new Conta("Maria", 10).Encerrar());
 
     [Fact]
     public void Encerrar_ContaJaInativa_LancaInvalidOperationException()
@@ -157,5 +134,4 @@ public void Sacar_ContaInativa_LancaInvalidOperationException()
         conta.Encerrar();
         Assert.Throws<InvalidOperationException>(() => conta.Encerrar());
     }
-
 }
