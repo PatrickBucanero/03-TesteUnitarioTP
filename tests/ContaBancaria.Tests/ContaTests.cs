@@ -74,13 +74,16 @@ public class ContaTests
         Assert.Throws<ArgumentException>(() => conta.Sacar(valor));
     }
 
-    [Fact]
-    public void Sacar_ContaInativa_LancaInvalidOperationException()
-    {
-        var conta = new Conta("Maria", 100);
-        conta.Encerrar(); // Para falhar aqui, Encerrar precisa estar ok, mas o Sacar vai dar NotImplemented
-        Assert.Throws<InvalidOperationException>(() => conta.Sacar(10));
-    }
+   [Fact]
+public void Sacar_ContaInativa_LancaInvalidOperationException()
+{
+    // Arrange
+    var conta = new Conta("Maria", 0); // Começa com 0 para poder encerrar
+    conta.Encerrar(); 
+
+    // Act & Assert
+    Assert.Throws<InvalidOperationException>(() => conta.Sacar(10));
+}
 
     // =======================================================
     //  Testes para Transferir (5 testes)
